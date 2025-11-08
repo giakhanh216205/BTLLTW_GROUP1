@@ -1,0 +1,141 @@
+@using QuanLyBanThuoc.ViewComponents
+@model DashboardViewModel
+
+<div class="container-fluid mt-4 mb-4">
+    <div class="row">
+        <!-- Tổng Đơn Hàng -->
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-primary text-uppercase mb-1">
+                        <small class="font-weight-bold">Tổng Đơn Hàng</small>
+                    </div>
+                    <div class="h3 mb-0">
+                        <span class="text-primary">@Model.TotalOrders</span>
+                    </div>
+                    <small class="text-muted">đơn hàng</small>
+                </div>
+                <div class="card-footer bg-light">
+                    <small>
+                        <i class="fas fa-cube text-primary"></i>
+                        Hoàn thành: @Model.CompletedOrders | 
+                        Chờ xác nhận: @Model.PendingOrders | 
+                        Đang xử lý: @Model.ProcessingOrders
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tổng Doanh Thu -->
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-success text-uppercase mb-1">
+                        <small class="font-weight-bold">Tổng Doanh Thu</small>
+                    </div>
+                    <div class="h3 mb-0">
+                        <span class="text-success">@Model.TotalRevenue.ToString("N0")</span>
+                    </div>
+                    <small class="text-muted">VNĐ</small>
+                </div>
+                <div class="card-footer bg-light">
+                    <small>
+                        <i class="fas fa-coins text-success"></i>
+                        Trung bình: @(Model.TotalOrders > 0 ? (Model.TotalRevenue / Model.TotalOrders).ToString("N0") : "0") VNĐ/đơn
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tổng Khách Hàng -->
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-info text-uppercase mb-1">
+                        <small class="font-weight-bold">Tổng Khách Hàng</small>
+                    </div>
+                    <div class="h3 mb-0">
+                        <span class="text-info">@Model.TotalCustomers</span>
+                    </div>
+                    <small class="text-muted">khách hàng</small>
+                </div>
+                <div class="card-footer bg-light">
+                    <small>
+                        <i class="fas fa-user-plus text-info"></i>
+                        Tháng này: @Model.NewCustomersThisMonth khách hàng mới
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tổng Sản Phẩm -->
+        <div class="col-md-3 mb-3">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="text-warning text-uppercase mb-1">
+                        <small class="font-weight-bold">Tổng Sản Phẩm</small>
+                    </div>
+                    <div class="h3 mb-0">
+                        <span class="text-warning">@Model.TotalProducts</span>
+                    </div>
+                    <small class="text-muted">sản phẩm</small>
+                </div>
+                <div class="card-footer bg-light">
+                    <small>
+                        <i class="fas fa-box text-warning"></i>
+                        Đã bán: @Model.TotalItemsSold cái
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: none !important;
+        border-radius: 10px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .border-left-primary {
+        border-left: 4px solid #007bff !important;
+    }
+
+    .border-left-success {
+        border-left: 4px solid #28a745 !important;
+    }
+
+    .border-left-info {
+        border-left: 4px solid #17a2b8 !important;
+    }
+
+    .border-left-warning {
+        border-left: 4px solid #ffc107 !important;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .card-footer {
+        border-top: 1px solid #e3e6f0;
+        padding: 10px 20px;
+        background-color: #f8f9fa !important;
+    }
+
+    .h3 {
+        font-weight: bold;
+        font-size: 28px;
+    }
+
+    small.font-weight-bold {
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+</style>

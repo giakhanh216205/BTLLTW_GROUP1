@@ -1,0 +1,138 @@
+﻿@model IEnumerable<QuanLyBanThuoc.Models.Product>
+
+@{
+    ViewBag.Title = "Danh Sách Sản Phẩm";
+    Layout = "~/Views/Shared/AdminLayout.cshtml";
+}
+<h1 style="color: #FF1493">Danh Sách Sản Phẩm</h1>
+
+<a asp-controller="Product" asp-action="Create" class="btn-index btn btn-primary">
+    Thêm Sản Phẩm
+</a>
+@await Component.InvokeAsync("Category")
+<div id="content">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Tên Sản Phẩm</th>
+                <th>Giá</th>
+                <th>Số Lượng</th>
+                <th>Danh Mục</th>
+                <th>Nhà Cung Cấp</th>
+                <th>Chức Năng</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var product in Model)
+            {
+                <tr>
+                    <td>@product.ProductName</td>
+                    <td>@product.Price</td>
+                    <td>@product.Quantity</td>
+                    <td>@(product.Category?.CategoryName ?? "")</td>
+                    <td>@(product.Supplier?.SupplierName ?? "")</td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@product.ProductId" class="btn btn-sm btn-success">
+                            <i class="fas fa-edit"></i> Chỉnh sửa
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@product.ProductId" class="btn btn-sm btn-danger">
+                            <i class="fas fa-trash-alt"></i> Xóa
+                        </a>
+                        <button type="button" class="btn btn-sm btn-info" onclick="openCreateOrderModal(@product.ProductId, '@product.ProductName')">
+                            <i class="fas fa-plus"></i> Tạo Đơn Hàng
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Tạo Đơn Hàng -->
+<div class="modal fade" id="createOrderModal" tabindex="-1" aria-labelledby="createOrderLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createOrderLabel">Tạo Đơn Hàng - <span id="productNameDisplay"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="orderQuantity" class="form-label">Số Lượng</label>
+                    <input type="number" class="form-control" id="orderQuantity" min="1" value="1">
+                </div>
+                <div id="orderMessage" class="alert d-none" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="submitCreateOrder()">Tạo Đơn</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+@section Scripts {
+    <script>
+        let currentProductId = 0;
+
+        function openCreateOrderModal(productId, productName) {
+            currentProductId = productId;
+            document.getElementById('productNameDisplay').textContent = productName;
+            document.getElementById('orderQuantity').value = 1;
+            document.getElementById('orderMessage').classList.add('d-none');
+            const modal = new bootstrap.Modal(document.getElementById('createOrderModal'));
+            modal.show();
+        }
+
+        function submitCreateOrder() {
+            const quantity = parseInt(document.getElementById('orderQuantity').value);
+            if (quantity <= 0) {
+                showOrderMessage('Số lượng phải lớn hơn 0', 'danger');
+                return;
+            }
+
+            $.ajax({
+                type: "POST",
+                url: "@Url.Action("CreateOrder", "Product")",
+                data: { productId: currentProductId, quantity: quantity },
+                success: function (response) {
+                    if (response.success) {
+                        showOrderMessage('Đơn hàng đã được tạo thành công!', 'success');
+                        setTimeout(function () {
+                            bootstrap.Modal.getInstance(document.getElementById('createOrderModal')).hide();
+                            location.reload();
+                        }, 1500);
+                    } else {
+                        showOrderMessage('Có lỗi: ' + response.message, 'danger');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error: ", xhr.responseText);
+                    showOrderMessage('Có lỗi xảy ra: ' + error, 'danger');
+                }
+            });
+        }
+
+        function showOrderMessage(message, type) {
+            const messageDiv = document.getElementById('orderMessage');
+            messageDiv.className = 'alert alert-' + type;
+            messageDiv.textContent = message;
+            messageDiv.classList.remove('d-none');
+        }
+
+        $("li").click(function (e) { 
+
+            var categoryId = $(this).attr("id");
+            $.ajax({
+                url: "ProductByCategoryId", 
+                data: { categoryId: id },
+                success: function (response) {
+                    $("div#content").html(response); 
+                }
+            });
+        });
+
+    </script>
+}
+

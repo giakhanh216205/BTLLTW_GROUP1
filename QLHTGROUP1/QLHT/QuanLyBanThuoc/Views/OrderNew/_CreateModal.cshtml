@@ -1,0 +1,297 @@
+@model CreateOrderViewModel
+
+<form method="post" asp-action="Create" id="orderFormModal" class="needs-validation">
+    <!-- Thông tin khách hàng -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">👤 Thông Tin Khách Hàng</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Số Điện Thoại Khách Hàng *</label>
+                    <input type="tel" class="form-control" id="phoneInput" placeholder="0123456789" required>
+                    <small class="text-muted">Nhập số điện thoại để tìm khách hàng</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tên Khách Hàng *</label>
+                    <input type="text" class="form-control" id="customerNameDisplay" placeholder="Tên sẽ tự động hiện" readonly>
+                    <input type="text" class="form-control d-none" id="customerNameInput" name="CustomerName" placeholder="Nhập tên khách hàng">
+                    <small id="customerNameHelp" class="text-muted d-none">Khách hàng mới - vui lòng nhập tên</small>
+                    <input type="hidden" id="customerIdInput" name="CustomerId">
+                    <input type="hidden" id="customerPhoneInput" name="Phone">
+                    <input type="hidden" id="customerEmailInput" name="Email">
+                    <input type="hidden" id="customerAddressInput" name="Address">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chi tiết đơn hàng -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">📦 Chi Tiết Đơn Hàng</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="orderItemsTableModal">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="40%">Sản Phẩm</th>
+                            <th width="20%">Giá</th>
+                            <th width="15%">Số Lượng</th>
+                            <th width="15%">Thành Tiền</th>
+                            <th width="10%">Hành Động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderItemsBodyModal">
+                        @for (int i = 0; i < Model.OrderItems.Count; i++)
+                        {
+                            <tr class="order-item">
+                                <td>
+                                    <select class="form-select product-select" name="OrderItems[@i].ProductId" onchange="updatePrice(this)">
+                                        <option value="">-- Chọn sản phẩm --</option>
+                                        @if (ViewBag.Products != null)
+                                        {
+                                            @foreach (var product in ViewBag.Products)
+                                            {
+                                                <option value="@product.ProductId" 
+                                                        selected="@(Model.OrderItems[i].ProductId == product.ProductId ? "selected" : "")">
+                                                    @product.ProductName (@product.Quantity còn)
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control unit-price" readonly value="0" data-raw-price="0">
+                                </td>
+                                <td>
+                                    <input type="number" class="form-control quantity" name="OrderItems[@i].Quantity" 
+                                           min="1" value="@(Model.OrderItems[i].Quantity > 0 ? Model.OrderItems[i].Quantity : 1)" 
+                                           onchange="updateSubTotal(this)">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control subtotal" readonly value="0">
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">
+                                        <i class="fas fa-trash"></i> Xóa
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="button" class="btn btn-outline-secondary" onclick="addNewRow()">
+                <i class="fas fa-plus-circle"></i> Thêm Sản Phẩm
+            </button>
+        </div>
+    </div>
+
+    <!-- Tổng tiền -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="form-label">Ghi Chú</label>
+                    <textarea class="form-control" asp-for="Note" rows="3" placeholder="Ghi chú thêm..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <div class="bg-light p-3 rounded border border-primary">
+                        <h5 class="text-primary mb-3">💰 Tổng Cộng</h5>
+                        <h2 class="text-success" id="totalAmountModal">
+                            <i class="fas fa-coins"></i> 0 VNĐ
+                        </h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+    // Initialize prices when form loads
+    function initializeProductPrices() {
+        document.querySelectorAll('#orderItemsBodyModal tr').forEach(row => {
+            const select = row.querySelector('.product-select');
+            if (select && select.value) {
+                updatePrice(select);
+            }
+        });
+    }
+
+    // Auto-fill customer info when phone is entered
+    document.getElementById('phoneInput').addEventListener('change', function() {
+        const phone = this.value.trim();
+        if (!phone) {
+            document.getElementById('customerNameDisplay').value = '';
+            document.getElementById('customerNameInput').classList.add('d-none');
+            document.getElementById('customerNameInput').value = '';
+            document.getElementById('customerNameInput').removeAttribute('required');
+            document.getElementById('customerNameHelp').classList.add('d-none');
+            document.getElementById('customerIdInput').value = '';
+            document.getElementById('customerPhoneInput').value = '';
+            document.getElementById('customerEmailInput').value = '';
+            document.getElementById('customerAddressInput').value = '';
+            return;
+        }
+
+        // Call API to get customer by phone
+        fetch('@Url.Action("GetCustomerByPhone", "OrderNew")?phone=' + encodeURIComponent(phone))
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Found existing customer - show as readonly
+                    document.getElementById('customerNameDisplay').value = data.customerName;
+                    document.getElementById('customerNameInput').classList.add('d-none');
+                    document.getElementById('customerNameInput').removeAttribute('required');
+                    document.getElementById('customerNameHelp').classList.add('d-none');
+                    document.getElementById('customerIdInput').value = data.customerId;
+                    document.getElementById('customerNameInput').value = data.customerName;
+                    document.getElementById('customerPhoneInput').value = data.phone;
+                    document.getElementById('customerEmailInput').value = data.email || '';
+                    document.getElementById('customerAddressInput').value = data.address || '';
+                } else {
+                    // Customer not found - show editable name field
+                    document.getElementById('customerNameDisplay').value = '';
+                    document.getElementById('customerNameInput').classList.remove('d-none');
+                    document.getElementById('customerNameInput').setAttribute('required', 'required');
+                    document.getElementById('customerNameHelp').classList.remove('d-none');
+                    document.getElementById('customerIdInput').value = '0'; // Mark as new customer
+                    document.getElementById('customerNameInput').value = '';
+                    document.getElementById('customerPhoneInput').value = phone;
+                    document.getElementById('customerEmailInput').value = '';
+                    document.getElementById('customerAddressInput').value = '';
+                    document.getElementById('customerNameInput').focus();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // On error, show name input field as fallback
+                document.getElementById('customerNameDisplay').value = '';
+                document.getElementById('customerNameInput').classList.remove('d-none');
+                document.getElementById('customerNameInput').setAttribute('required', 'required');
+                document.getElementById('customerNameHelp').classList.remove('d-none');
+                document.getElementById('customerIdInput').value = '0';
+                document.getElementById('customerPhoneInput').value = phone;
+            });
+    });
+
+    // Update price when product is selected
+    function updatePrice(selectElement) {
+        const productId = selectElement.value;
+        const row = selectElement.closest('tr');
+        const priceInput = row.querySelector('.unit-price');
+        const quantityInput = row.querySelector('.quantity');
+        const subtotalInput = row.querySelector('.subtotal');
+
+        if (!productId) {
+            priceInput.value = '0';
+            subtotalInput.value = '0';
+            return;
+        }
+
+        fetch('@Url.Action("GetProductPrice", "OrderNew")?productId=' + productId)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Store raw price for calculations
+                    priceInput.dataset.rawPrice = data.price;
+                    priceInput.value = data.price.toLocaleString('vi-VN');
+                    
+                    const quantity = parseInt(quantityInput.value) || 1;
+                    const total = data.price * quantity;
+                    subtotalInput.value = total.toLocaleString('vi-VN');
+                    updateTotal();
+                } else {
+                    alert(data.message || 'Không tìm thấy sản phẩm');
+                    priceInput.value = '0';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Có lỗi xảy ra khi lấy giá sản phẩm');
+            });
+    }
+
+    // Update subtotal when quantity changes
+    function updateSubTotal(input) {
+        const row = input.closest('tr');
+        const priceInput = row.querySelector('.unit-price');
+        const quantityInput = row.querySelector('.quantity');
+        const subtotalInput = row.querySelector('.subtotal');
+
+        // Get raw price from data attribute
+        const price = parseFloat(priceInput.dataset.rawPrice) || 0;
+        const quantity = parseInt(quantityInput.value) || 1;
+        const total = price * quantity;
+
+        subtotalInput.value = total.toLocaleString('vi-VN');
+        updateTotal();
+    }
+
+    // Calculate total amount
+    function updateTotal() {
+        let total = 0;
+        document.querySelectorAll('#orderItemsBodyModal tr .unit-price').forEach(priceInput => {
+            const price = parseFloat(priceInput.dataset.rawPrice) || 0;
+            const row = priceInput.closest('tr');
+            const quantity = parseInt(row.querySelector('.quantity').value) || 1;
+            total += price * quantity;
+        });
+        document.getElementById('totalAmountModal').textContent = total.toLocaleString('vi-VN') + ' VNĐ';
+    }
+
+    // Add new product row
+    function addNewRow() {
+        const tbody = document.getElementById('orderItemsBodyModal');
+        const rowCount = tbody.querySelectorAll('tr').length;
+
+        const newRow = document.createElement('tr');
+        newRow.className = 'order-item';
+        newRow.innerHTML = `
+            <td>
+                <select class="form-select product-select" name="OrderItems[${rowCount}].ProductId" onchange="updatePrice(this)">
+                    <option value="">-- Chọn sản phẩm --</option>
+                    @if (ViewBag.Products != null)
+                    {
+                        @foreach (var product in ViewBag.Products)
+                        {
+                            <option value="@product.ProductId">@product.ProductName (@product.Quantity còn)</option>
+                        }
+                    }
+                </select>
+            </td>
+            <td>
+                <input type="text" class="form-control unit-price" readonly value="0" data-raw-price="0">
+            </td>
+            <td>
+                <input type="number" class="form-control quantity" name="OrderItems[${rowCount}].Quantity" min="1" value="1" onchange="updateSubTotal(this)">
+            </td>
+            <td>
+                <input type="text" class="form-control subtotal" readonly value="0">
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">
+                    <i class="fas fa-trash"></i> Xóa
+                </button>
+            </td>
+        `;
+        tbody.appendChild(newRow);
+    }
+
+    // Remove row
+    function removeRow(btn) {
+        btn.closest('tr').remove();
+        updateTotal();
+    }
+
+    // Initialize when document is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeProductPrices();
+    });
+</script>
+

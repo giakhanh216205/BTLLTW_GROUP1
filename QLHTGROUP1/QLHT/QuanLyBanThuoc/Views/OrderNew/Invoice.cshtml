@@ -1,0 +1,181 @@
+@model OrderDetailViewModel
+@{
+    ViewData["Title"] = "Hóa Đơn";
+}
+
+<div class="container mt-4 mb-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <!-- Header Hóa Đơn -->
+            <div class="invoice-header text-center mb-4">
+                <h2 class="text-primary">🧴 CÔNG TY Bán thuốc ANH KHÁNH 2 </h2>
+                <p class="text-muted">Địa chỉ: Số 3 Cầu Giấy, Phường Láng, Hà Nội  | ĐT: 0822514314 </p>
+                <hr class="my-3">
+                <h3 class="text-dark">HÓA ĐƠN BÁN HÀNG</h3>
+            </div>
+
+            <!-- Thông tin đơn hàng -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Mã Đơn Hàng:</h6>
+                            <p class="h5 text-primary font-weight-bold">@Model.OrderId</p>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <h6 class="text-muted">Ngày Lập:</h6>
+                            <p class="h5">@Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Khách Hàng:</h6>
+                            <p class="h6 font-weight-bold">@Model.CustomerName</p>
+                            <p class="text-muted">
+                                @if (!string.IsNullOrEmpty(Model.Phone))
+                                {
+                                    <span>📞 @Model.Phone</span><br />
+                                }
+                                @if (!string.IsNullOrEmpty(Model.Email))
+                                {
+                                    <span>📧 @Model.Email</span><br />
+                                }
+                                @if (!string.IsNullOrEmpty(Model.Address))
+                                {
+                                    <span>📍 @Model.Address</span>
+                                }
+                            </p>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <h6 class="text-muted">Trạng Thái:</h6>
+                            <p>
+                                <span class="badge 
+                                    @(Model.Status == "Hoàn thành" ? "bg-success" : 
+                                      Model.Status == "Đang xử lý" ? "bg-warning" : 
+                                      Model.Status == "Chờ xác nhận" ? "bg-info" : "bg-secondary")">
+                                    @Model.Status
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chi tiết sản phẩm -->
+            <div class="card mb-4">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" width="5%">#</th>
+                                <th width="45%">Sản Phẩm</th>
+                                <th class="text-center" width="15%">Số Lượng</th>
+                                <th class="text-end" width="15%">Đơn Giá</th>
+                                <th class="text-end" width="20%">Thành Tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Items.Count; i++)
+                            {
+                                var item = Model.Items[i];
+                                <tr>
+                                    <td class="text-center">@(i + 1)</td>
+                                    <td>@item.ProductName</td>
+                                    <td class="text-center">@item.Quantity</td>
+                                    <td class="text-end">@item.UnitPrice.ToString("N0")} VNĐ</td>
+                                    <td class="text-end font-weight-bold">@item.SubTotal.ToString("N0")} VNĐ</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tính toán tổng -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6"></div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Tổng Tiền Hàng:</span>
+                                <strong>@Model.TotalAmount.ToString("N0")} VNĐ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Thuế VAT (0%):</span>
+                                <strong>0 VNĐ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Phí Vận Chuyển:</span>
+                                <strong>0 VNĐ</strong>
+                            </div>
+                            <hr />
+                            <div class="d-flex justify-content-between">
+                                <span class="h5">Tổng Cộng:</span>
+                                <strong class="h4 text-danger">@Model.TotalAmount.ToString("N0")} VNĐ</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ghi chú -->
+            @if (!string.IsNullOrEmpty(Model.Note))
+            {
+                <div class="alert alert-info">
+                    <strong>Ghi Chú:</strong> @Model.Note
+                </div>
+            }
+
+            <!-- Footer -->
+            <div class="text-center text-muted mb-4">
+                <p class="text-muted">
+                    <em>Cảm ơn bạn đã mua hàng! Xin vui lòng thanh toán theo thông tin trên hóa đơn.</em>
+                </p>
+            </div>
+
+            <!-- Nút hành động -->
+            <div class="d-flex gap-2 justify-content-center mb-4">
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer"></i> In Hóa Đơn
+                </button>
+                <a href="/Order/IndexEmployee" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> Tạo Đơn Hàng Mới
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        .btn, .d-flex.gap-2.justify-content-center {
+            display: none !important;
+        }
+        
+        body {
+            background-color: white;
+            padding: 0;
+        }
+        
+        .container {
+            max-width: 100%;
+            padding: 20px;
+        }
+    }
+    
+    .invoice-header {
+        border-bottom: 3px solid #0d6efd;
+        padding-bottom: 20px;
+    }
+    
+    .table {
+        font-size: 14px;
+    }
+    
+    .table-light {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+</style>

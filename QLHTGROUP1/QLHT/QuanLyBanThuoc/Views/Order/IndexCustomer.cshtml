@@ -1,0 +1,37 @@
+﻿@model IEnumerable<QuanLyBanThuoc.Models.Order>
+
+@{
+    ViewBag.Title = "Danh Sách Hóa Đơn";
+    Layout = "~/Views/Shared/CustomerLayout.cshtml";
+}
+<h1 style="color: #FF1493">Đơn Hàng Của Bạn</h1>
+
+<div class="table-responsive">
+    <table class="table table-bordered">
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Khách hàng</th>
+                    <th>Ngày mua hàng</th>
+                    <th>Chức Năng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model)
+                {
+                    <tr>
+                        <td>@order.Customer?.CustomerName</td>
+                        <td>@order.OrderDate</td>
+                        <td>
+                            <a asp-action="DetailCustomer" asp-route-id="@order.OrderId" class="btn btn-sm btn-success">
+                                <i class="fas fa-info-circle"></i> Chi Tiết
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </table>
+</div>
+

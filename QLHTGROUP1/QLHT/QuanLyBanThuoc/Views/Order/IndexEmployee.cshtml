@@ -1,0 +1,108 @@
+﻿@model IEnumerable<QuanLyBanThuoc.Models.Order>
+
+@{
+    ViewBag.Title = "Danh Sách Hóa Đơn";
+    Layout = "~/Views/Shared/EmployeeLayout.cshtml";
+}
+<h1 style="color: #FF1493">Danh Sách Hóa Đơn</h1>
+@await Component.InvokeAsync("OrderEmployee")
+
+<form asp-controller="Order" asp-action="IndexEmployee" method="get" class="mb-3">
+    <div class="row">
+        <div class="col-md-3">
+            <label for="searchUsername">Tìm Khách Hàng:</label>
+            <input type="text" id="searchUsername" name="searchUsername" value="@ViewBag.SearchUsername" class="form-control" placeholder="Tên người dùng">
+        </div>
+        <div class="col-md-3">
+            <label for="startDate">Từ Ngày:</label>
+            <input type="date" id="startDate" name="startDate" value="@ViewBag.StartDate" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label for="endDate">Đến Ngày:</label>
+            <input type="date" id="endDate" name="endDate" value="@ViewBag.EndDate" class="form-control">
+        </div>
+        <div class="col-md-3" style="padding-top: 1.9rem;">
+            <button type="submit" class="btn btn-primary w-100">Tìm kiếm</button>
+        </div>
+    </div>
+</form>
+
+<div id="contentemployee">
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Khách hàng</th>
+                <th>Ngày xuất hóa đơn</th>
+                <th>Chức Năng</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in Model)
+            {
+                <tr>
+                    <td>@order.Customer?.CustomerName</td>
+                    <td>@order.OrderDate</td>
+                    <td>
+                        <a asp-action="DetailEmployee" asp-route-id="@order.OrderId" class="btn btn-sm btn-success">
+                            <i class="fas fa-info-circle"></i> Chi Tiết
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+<nav aria-label="Page navigation">
+    <ul class="pagination justify-content-center">
+        @if (ViewBag.CurrentPage > 1)
+        {
+            <li class="page-item">
+                <a class="page-link" asp-controller="Order" asp-action="IndexEmployee" asp-route-searchUsername="@ViewBag.SearchUsername" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-mid="@ViewBag.StatusFilter" asp-route-page="1">Đầu</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" asp-controller="Order" asp-action="IndexEmployee" asp-route-searchUsername="@ViewBag.SearchUsername" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-mid="@ViewBag.StatusFilter" asp-route-page="@(ViewBag.CurrentPage - 1)">Trước</a>
+            </li>
+        }
+
+        @for (int i = Math.Max(1, ViewBag.CurrentPage - 2); i <= Math.Min(ViewBag.TotalPages, ViewBag.CurrentPage + 2); i++)
+        {
+            if (i == ViewBag.CurrentPage)
+            {
+                <li class="page-item active"><span class="page-link">@i</span></li>
+            }
+            else
+            {
+                <li class="page-item">
+                    <a class="page-link" asp-controller="Order" asp-action="IndexEmployee" asp-route-searchUsername="@ViewBag.SearchUsername" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-mid="@ViewBag.StatusFilter" asp-route-page="@i">@i</a>
+                </li>
+            }
+        }
+
+        @if (ViewBag.CurrentPage < ViewBag.TotalPages)
+        {
+            <li class="page-item">
+                <a class="page-link" asp-controller="Order" asp-action="IndexEmployee" asp-route-searchUsername="@ViewBag.SearchUsername" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-mid="@ViewBag.StatusFilter" asp-route-page="@(ViewBag.CurrentPage + 1)">Sau</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" asp-controller="Order" asp-action="IndexEmployee" asp-route-searchUsername="@ViewBag.SearchUsername" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-mid="@ViewBag.StatusFilter" asp-route-page="@ViewBag.TotalPages">Cuối</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@section Scripts {
+    <script>
+        $("li").click(function (e) {
+            var id = $(this).attr("id");
+            $.ajax({
+                url: '@Url.Action("OrdersByStatusEmployee","Order")',
+                data: { mid: id },
+                success: function (response) {
+                    $("div#contentemployee").html(response);
+                }
+            });
+        });
+    </script>
+}

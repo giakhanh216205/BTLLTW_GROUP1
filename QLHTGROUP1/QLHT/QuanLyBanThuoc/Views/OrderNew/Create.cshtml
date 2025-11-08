@@ -1,0 +1,310 @@
+@model CreateOrderViewModel
+@{
+    ViewData["Title"] = "Tạo Đơn Hàng";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">📋 Tạo Đơn Hàng Mới</h1>
+            
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <form method="post" asp-action="Create" id="orderForm">
+                <!-- Thông tin khách hàng -->
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">👤 Thông Tin Khách Hàng</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Chọn Khách Hàng Có Sẵn</label>
+                                <select class="form-select" id="customerSelect" name="CustomerId">
+                                    <option value="">-- Khách hàng mới --</option>
+                                    @if (ViewBag.Customers != null)
+                                    {
+                                        @foreach (var customer in ViewBag.Customers)
+                                        {
+                                            <option value="@customer.CustomerId">@customer.CustomerName - @customer.Phone</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Tên Khách Hàng *</label>
+                                <input type="text" class="form-control" 
+                                       asp-for="CustomerName" placeholder="Nhập tên khách hàng" required>
+                                <span class="invalid-feedback d-block">@Html.ValidationMessageFor(m => m.CustomerName)</span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Số Điện Thoại</label>
+                                <input type="tel" class="form-control" asp-for="Phone" placeholder="0123456789">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" asp-for="Email" placeholder="email@example.com">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Địa Chỉ</label>
+                            <input type="text" class="form-control" asp-for="Address" placeholder="Nhập địa chỉ giao hàng">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chi tiết đơn hàng -->
+                <div class="card mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">📦 Chi Tiết Đơn Hàng</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="orderItemsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="40%">Sản Phẩm</th>
+                                        <th width="20%">Giá</th>
+                                        <th width="15%">Số Lượng</th>
+                                        <th width="15%">Thành Tiền</th>
+                                        <th width="10%">Hành Động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orderItemsBody">
+                                    @for (int i = 0; i < Model.OrderItems.Count; i++)
+                                    {
+                                        <tr class="order-item">
+                                            <td>
+                                                <select class="form-select product-select" name="OrderItems[@i].ProductId" onchange="updatePrice(this)">
+                                                    <option value="">-- Chọn sản phẩm --</option>
+                                                    @if (ViewBag.Products != null)
+                                                    {
+                                                        @foreach (var product in ViewBag.Products)
+                                                        {
+                                                            <option value="@product.ProductId" 
+                                                                    selected="@(Model.OrderItems[i].ProductId == product.ProductId ? "selected" : "")">
+                                                                @product.ProductName (@product.Quantity còn)
+                                                            </option>
+                                                        }
+                                                    }
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control unit-price" readonly value="0">
+                                            </td>
+                                            <td>
+                                                <input type="number" class="form-control quantity" name="OrderItems[@i].Quantity" 
+                                                       min="1" value="@(Model.OrderItems[i].Quantity > 0 ? Model.OrderItems[i].Quantity : 1)" 
+                                                       onchange="updateSubTotal(this)">
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control subtotal" readonly value="0">
+                                            </td>
+                                            <td>
+                                                <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">
+                                                    <i class="bi bi-trash"></i> Xóa
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <button type="button" class="btn btn-outline-secondary" onclick="addNewRow()">
+                            <i class="bi bi-plus-circle"></i> Thêm Sản Phẩm
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tổng tiền -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label">Ghi Chú</label>
+                                <textarea class="form-control" asp-for="Note" rows="3" placeholder="Ghi chú thêm..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="bg-light p-3 rounded border-3 border-primary">
+                                    <h5 class="text-primary mb-3">💰 Tổng Cộng</h5>
+                                    <h2 class="text-success font-weight-bold" id="totalAmount">
+                                        <i class="bi bi-currency-dollar"></i> 0 VNĐ
+                                    </h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nút hành động -->
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-check-circle"></i> Tạo Đơn Hàng
+                    </button>
+                    <a href="/" class="btn btn-secondary btn-lg">
+                        <i class="bi bi-x-circle"></i> Hủy
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .order-item {
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .order-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(13, 110, 253, 0.05);
+    }
+</style>
+
+<script>
+    // Format tiền tệ
+    function formatCurrency(value) {
+        return new Intl.NumberFormat('vi-VN', { 
+            style: 'currency', 
+            currency: 'VND',
+            minimumFractionDigits: 0
+        }).format(value);
+    }
+
+    // Cập nhật giá khi chọn sản phẩm
+    function updatePrice(selectElement) {
+        const row = selectElement.closest('tr');
+        const productId = selectElement.value;
+        
+        if (productId) {
+            fetch(`/Order/GetProductPrice?productId=${productId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const priceInput = row.querySelector('.unit-price');
+                        priceInput.value = data.price;
+                        priceInput.dataset.price = data.price;
+                        updateSubTotal(row.querySelector('.quantity'));
+                    }
+                });
+        } else {
+            row.querySelector('.unit-price').value = '0';
+            row.querySelector('.subtotal').value = '0';
+            updateTotal();
+        }
+    }
+
+    // Cập nhật thành tiền
+    function updateSubTotal(quantityInput) {
+        const row = quantityInput.closest('tr');
+        const price = parseFloat(row.querySelector('.unit-price').value) || 0;
+        const quantity = parseInt(quantityInput.value) || 0;
+        const subTotal = price * quantity;
+        
+        row.querySelector('.subtotal').value = subTotal;
+        row.querySelector('.unit-price').value = price;
+        
+        updateTotal();
+    }
+
+    // Cập nhật tổng tiền
+    function updateTotal() {
+        let total = 0;
+        document.querySelectorAll('.subtotal').forEach(input => {
+            total += parseFloat(input.value) || 0;
+        });
+        
+        document.getElementById('totalAmount').textContent = formatCurrency(total);
+    }
+
+    // Xóa dòng
+    function removeRow(button) {
+        button.closest('tr').remove();
+        updateTotal();
+    }
+
+    // Thêm dòng mới
+    function addNewRow() {
+        const tbody = document.getElementById('orderItemsBody');
+        const newIndex = tbody.querySelectorAll('tr').length;
+        
+        const newRow = `
+            <tr class="order-item">
+                <td>
+                    <select class="form-select product-select" name="OrderItems[${newIndex}].ProductId" onchange="updatePrice(this)">
+                        <option value="">-- Chọn sản phẩm --</option>
+                        ${getProductOptions()}
+                    </select>
+                </td>
+                <td>
+                    <input type="text" class="form-control unit-price" readonly value="0">
+                </td>
+                <td>
+                    <input type="number" class="form-control quantity" name="OrderItems[${newIndex}].Quantity" min="1" value="1" onchange="updateSubTotal(this)">
+                </td>
+                <td>
+                    <input type="text" class="form-control subtotal" readonly value="0">
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">
+                        <i class="bi bi-trash"></i> Xóa
+                    </button>
+                </td>
+            </tr>
+        `;
+        
+        tbody.insertAdjacentHTML('beforeend', newRow);
+    }
+
+    // Lấy danh sách sản phẩm
+    function getProductOptions() {
+        const selects = document.querySelectorAll('.product-select');
+        const firstSelect = selects[0];
+        if (firstSelect) {
+            return Array.from(firstSelect.options).map(opt => 
+                `<option value="${opt.value}">${opt.text}</option>`
+            ).join('');
+        }
+        return '';
+    }
+
+    // Tải lại giá khi trang load
+    window.addEventListener('load', function() {
+        document.querySelectorAll('.product-select').forEach(select => {
+            if (select.value) {
+                updatePrice(select);
+            }
+        });
+    });
+
+    // Chọn khách hàng có sẵn
+    document.getElementById('customerSelect').addEventListener('change', function() {
+        if (this.value) {
+            // Nếu chọn khách hàng, xóa tên khách hàng trong form
+            document.querySelector('[name="CustomerName"]').disabled = true;
+            document.querySelector('[name="Phone"]').disabled = true;
+            document.querySelector('[name="Email"]').disabled = true;
+            document.querySelector('[name="Address"]').disabled = true;
+        } else {
+            // Nếu chọn khách hàng mới, bật form
+            document.querySelector('[name="CustomerName"]').disabled = false;
+            document.querySelector('[name="Phone"]').disabled = false;
+            document.querySelector('[name="Email"]').disabled = false;
+            document.querySelector('[name="Address"]').disabled = false;
+        }
+    });
+</script>

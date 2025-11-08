@@ -1,0 +1,58 @@
+<div class="mb-3">
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#orderNewModal">
+        <i class="fas fa-plus"></i> Tạo Hóa Đơn
+    </button>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="orderNewModal" tabindex="-1" role="dialog" aria-labelledby="orderNewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="orderNewModalLabel">
+                    <i class="fas fa-plus-circle"></i> Tạo Hóa Đơn Mới
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="orderNewModalBody">
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="submitOrderForm()">
+                    <i class="fas fa-save"></i> Tạo Đơn
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Load modal content when opened
+    document.getElementById('orderNewModal').addEventListener('show.bs.modal', function(e) {
+        $.ajax({
+            url: '@Url.Action("CreateModal", "OrderNew")',
+            type: 'GET',
+            success: function(data) {
+                $('#orderNewModalBody').html(data);
+            },
+            error: function() {
+                $('#orderNewModalBody').html('<div class="alert alert-danger">Có lỗi xảy ra khi tải form. Vui lòng thử lại.</div>');
+            }
+        });
+    });
+
+    // Submit form in modal
+    function submitOrderForm() {
+        const form = document.getElementById('orderFormModal');
+        if (form && form.checkValidity() === false) {
+            form.classList.add('was-validated');
+        } else {
+            form.submit();
+        }
+    }
+</script>
